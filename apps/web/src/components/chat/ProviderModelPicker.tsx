@@ -23,7 +23,7 @@ import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
-import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
+import { createWheelStepper, retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
@@ -134,6 +134,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   triggerDetail?: string | null;
   /** Composer shortcuts this trigger answers besides the picker's own. */
   triggerShortcuts?: string;
+  /** Scrolling over the trigger steps the reasoning level, one level per gesture. */
+  onTriggerWheelStep?: (direction: 1 | -1) => void;
   /**
    * Docks an effort column beside the list and a footer under both. The popup then stays open
    * until Escape or an outside press, and picking a model moves focus to its levels.
@@ -164,6 +166,18 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
+  const onTriggerWheelStep = props.onTriggerWheelStep;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- React's wheel listener is passive, so it cannot keep the gesture from scrolling the page
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!trigger || !onTriggerWheelStep) return;
+    const step = createWheelStepper(onTriggerWheelStep);
+    const onWheel = (event: WheelEvent) => {
+      if (!trigger.disabled) step(event);
+    };
+    trigger.addEventListener("wheel", onWheel, { passive: false });
+    return () => trigger.removeEventListener("wheel", onWheel);
+  }, [onTriggerWheelStep]);
   // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const size = props.size ?? "sm";

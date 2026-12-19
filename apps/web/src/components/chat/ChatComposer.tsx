@@ -3339,6 +3339,45 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : composerControlsCollapsed
       ? 0
       : expandedControlsIconOnlyBlockCount;
+  const stepReasoningEffort = (direction: 1 | -1, wrap = true) => {
+    if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
+      return;
+    }
+    const change = getComposerReasoningStep(
+      {
+        provider: selectedProvider,
+        instanceId: selectedInstanceId,
+        model: selectedModel,
+        models: selectedProviderModels,
+        modelOptions: composerModelOptions?.[selectedInstanceId],
+        reportedModelSelection,
+        prompt: promptRef.current,
+        cursor: readComposerSnapshotStable().expandedCursor,
+        direction,
+        wrap,
+      },
+      m,
+    );
+    if (!change) return;
+    useComposerDraftStore
+      .getState()
+      .setProviderModelOptions(composerDraftTarget, selectedProvider, change.modelOptions, {
+        instanceId: selectedInstanceId,
+        model: selectedModel,
+        persistSticky: true,
+      });
+    applyThreadModelPick(composerDraftTarget);
+    if (change.prompt !== promptRef.current) {
+      applyPromptReplacementStable(0, promptRef.current.length, change.prompt, {
+        expandedCursorAfterReplace: change.cursor,
+      });
+    }
+  };
+  // A scroll past the last level must not wrap around to the cheapest or the most expensive one.
+  const scrollReasoningEffort = useStableCallback((direction: 1 | -1) =>
+    stepReasoningEffort(direction, false),
+  );
+
   const composerControls = (
     <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
       <ComposerControlsBar
@@ -3360,6 +3399,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         compatibleRuntimeModeOptions={compatibleRuntimeModeOptions}
         handleRuntimeModeChange={handleRuntimeModeChange}
         composerControlsCollapsed={composerControlsCollapsed}
+        onStepReasoningEffort={scrollReasoningEffort}
         effortDisplay={settings.effortDisplay}
         permissionsShownInStrip={props.permissionsShownInStrip}
         composerControlsHidden={composerMenusClosed}
@@ -4495,39 +4535,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         return true;
       },
       openModelPicker: openModelPickerStable,
-      stepReasoningEffort: (direction) => {
-        if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
-          return;
-        }
-        const change = getComposerReasoningStep(
-          {
-            provider: selectedProvider,
-            instanceId: selectedInstanceId,
-            model: selectedModel,
-            models: selectedProviderModels,
-            modelOptions: composerModelOptions?.[selectedInstanceId],
-            reportedModelSelection,
-            prompt: promptRef.current,
-            cursor: readComposerSnapshotStable().expandedCursor,
-            direction,
-          },
-          m,
-        );
-        if (!change) return;
-        useComposerDraftStore
-          .getState()
-          .setProviderModelOptions(composerDraftTarget, selectedProvider, change.modelOptions, {
-            instanceId: selectedInstanceId,
-            model: selectedModel,
-            persistSticky: true,
-          });
-        applyThreadModelPick(composerDraftTarget);
-        if (change.prompt !== promptRef.current) {
-          applyPromptReplacementStable(0, promptRef.current.length, change.prompt, {
-            expandedCursorAfterReplace: change.cursor,
-          });
-        }
-      },
+      stepReasoningEffort,
       toggleModelPicker: () => {
         if (isComposerModelPickerOpen) {
           setIsComposerModelPickerOpen(false);

@@ -148,6 +148,7 @@ export function getComposerReasoningStep(
     cursor: number;
     includePlanAgent?: boolean | undefined;
     direction: 1 | -1;
+    wrap?: boolean | undefined;
   },
   m: M = mSource,
 ): {
@@ -174,6 +175,7 @@ export function getComposerReasoningStep(
       prompt,
       includePlanAgent: input.includePlanAgent,
       direction: input.direction,
+      wrap: input.wrap,
     },
     m,
   );

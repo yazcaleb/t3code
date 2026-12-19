@@ -256,6 +256,8 @@ export function getReasoningTraitStep(
     prompt: string;
     includePlanAgent?: boolean | undefined;
     direction: 1 | -1;
+    /** Off, the walk stops at the first and last level instead of going around. */
+    wrap?: boolean | undefined;
   },
   m: M,
 ) {
@@ -288,9 +290,10 @@ export function getReasoningTraitStep(
     [current, getDescriptorStringValue(descriptor)]
       .map((value) => ordered.findIndex((option) => option.id === value))
       .find((index) => index >= 0) ?? -1;
-  const next = [...ordered.slice(position + 1), ...ordered.slice(0, Math.max(position, 0))].find(
-    (option) => choices.includes(option),
-  );
+  const next = [
+    ...ordered.slice(position + 1),
+    ...(input.wrap === false ? [] : ordered.slice(0, Math.max(position, 0))),
+  ].find((option) => choices.includes(option));
   const change = next && getTraitSelectChange(selected, descriptor, input.prompt, next.id);
   return change?.modelOptions ? { prompt: change.prompt, modelOptions: change.modelOptions } : null;
 }

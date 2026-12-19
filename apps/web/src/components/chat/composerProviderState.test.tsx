@@ -191,5 +191,12 @@ describe("getComposerReasoningStep", () => {
         modelOptions: selections(["contextWindow", "1m"], ["reasoningEffort", to]),
       });
     }
+    // Scrolling past an end stays put instead of jumping to the other end.
+    expect(
+      step({ modelOptions: selections(["reasoningEffort", "low"]), direction: -1, wrap: false }),
+    ).toBeNull();
+    expect(
+      step({ modelOptions: selections(["reasoningEffort", "persistent"]), wrap: false }),
+    ).toBeNull();
   });
 });
