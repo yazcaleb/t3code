@@ -40,6 +40,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
+const WHEEL_STEP_TOOLTIP_MS = 1200;
+
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 function lockBackgroundScroll(popup: HTMLElement | null) {
   if (!popup) return;
@@ -176,15 +178,21 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   useEffect(() => {
     const trigger = triggerRef.current;
     if (!trigger || !onTriggerWheelStep) return;
+    let hideTooltip: ReturnType<typeof setTimeout> | undefined;
     const step = createWheelStepper((direction) => {
       onTriggerWheelStep(direction);
       setWheelStepTooltipOpen(true);
+      clearTimeout(hideTooltip);
+      hideTooltip = setTimeout(() => setWheelStepTooltipOpen(false), WHEEL_STEP_TOOLTIP_MS);
     });
     const onWheel = (event: WheelEvent) => {
       if (!trigger.disabled) step(event);
     };
     trigger.addEventListener("wheel", onWheel, { passive: false });
-    return () => trigger.removeEventListener("wheel", onWheel);
+    return () => {
+      clearTimeout(hideTooltip);
+      trigger.removeEventListener("wheel", onWheel);
+    };
   }, [onTriggerWheelStep]);
   // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
@@ -499,7 +507,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               {triggerText}
             </SharedTooltipTrigger>
           )}
-          {props.onTriggerWheelStep && props.triggerSuffix ? (
+          {props.onTriggerWheelStep && props.triggerSuffix && props.triggerDetail ? (
             <Tooltip open={wheelStepTooltipOpen}>
               <TooltipTrigger tabIndex={-1} render={<span className="flex shrink-0" />}>
                 {props.triggerSuffix}
