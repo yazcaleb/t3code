@@ -38,6 +38,7 @@ import { shortcutLabelForCommand } from "../../keybindings";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 /** Holds the page still behind the open picker; its lifetime is the popup element's. */
 function lockBackgroundScroll(popup: HTMLElement | null) {
@@ -167,11 +168,18 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const onTriggerWheelStep = props.onTriggerWheelStep;
+  // The composer's trigger has no hover tooltip; this one names the level only while scrolling.
+  const [wheelStepTooltipOpen, setWheelStepTooltipOpen] = useState(false);
+  // The open menu shows the level itself, and the tooltip must not come back when it closes.
+  if (isMenuOpen && wheelStepTooltipOpen) setWheelStepTooltipOpen(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- React's wheel listener is passive, so it cannot keep the gesture from scrolling the page
   useEffect(() => {
     const trigger = triggerRef.current;
     if (!trigger || !onTriggerWheelStep) return;
-    const step = createWheelStepper(onTriggerWheelStep);
+    const step = createWheelStepper((direction) => {
+      onTriggerWheelStep(direction);
+      setWheelStepTooltipOpen(true);
+    });
     const onWheel = (event: WheelEvent) => {
       if (!trigger.disabled) step(event);
     };
@@ -408,6 +416,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             size={size}
             data-chat-provider-model-picker="true"
             data-composer-shortcut={props.triggerShortcuts}
+            onPointerLeave={() => setWheelStepTooltipOpen(false)}
+            onPointerDown={() => setWheelStepTooltipOpen(false)}
             onClick={(event) => {
               if (!isMenuOpen || !docked) return;
               const target = takeOpenTarget(triggerRef.current);
@@ -489,7 +499,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               {triggerText}
             </SharedTooltipTrigger>
           )}
-          {props.triggerSuffix}
+          {props.onTriggerWheelStep && props.triggerSuffix ? (
+            <Tooltip open={wheelStepTooltipOpen}>
+              <TooltipTrigger tabIndex={-1} render={<span className="flex shrink-0" />}>
+                {props.triggerSuffix}
+              </TooltipTrigger>
+              <TooltipPopup side="top">{props.triggerDetail}</TooltipPopup>
+            </Tooltip>
+          ) : (
+            props.triggerSuffix
+          )}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
             <Badge variant="outline" size="sm">
               <T context="badge on a model that cannot be selected">Unavailable</T>

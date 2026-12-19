@@ -3339,7 +3339,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : composerControlsCollapsed
       ? 0
       : expandedControlsIconOnlyBlockCount;
-  const stepReasoningEffort = (direction: 1 | -1, wrap = true) => {
+  const stepReasoningEffort = (direction: 1 | -1, { wrap = true } = {}) => {
     if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
       return;
     }
@@ -3375,7 +3375,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   // A scroll past the last level must not wrap around to the cheapest or the most expensive one.
   const scrollReasoningEffort = useStableCallback((direction: 1 | -1) =>
-    stepReasoningEffort(direction, false),
+    stepReasoningEffort(direction, { wrap: false }),
   );
 
   const composerControls = (

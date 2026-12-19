@@ -18,7 +18,6 @@ export function retainedModelWhileProviderLocked(
 }
 
 const WHEEL_STEP_DISTANCE = 24;
-const WHEEL_LINE_HEIGHT = 16;
 // Trackpad momentum sends events every frame, so a quiet gap this long ends the gesture.
 const WHEEL_GESTURE_GAP_MS = 150;
 
@@ -42,7 +41,11 @@ export function createWheelStepper(onStep: (direction: 1 | -1) => void) {
     }
     lastTime = event.timeStamp;
     if (stepped) return;
-    distance += event.deltaMode === 0 ? event.deltaY : event.deltaY * WHEEL_LINE_HEIGHT;
+    // A mouse wheel that reports lines or pages moves a whole step per notch.
+    distance +=
+      event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
+        ? event.deltaY
+        : Math.sign(event.deltaY) * WHEEL_STEP_DISTANCE;
     if (Math.abs(distance) < WHEEL_STEP_DISTANCE) return;
     stepped = true;
     onStep(distance < 0 ? 1 : -1);
